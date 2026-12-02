@@ -1,3 +1,4 @@
+import { Analytics } from "@vercel/analytics/next";
 import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono, Noto_Color_Emoji, Space_Grotesk } from "next/font/google";
 import { notFound } from "next/navigation";
@@ -59,6 +60,8 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
         <NextIntlClientProvider>
           <MotionPreferenceProvider>{children}</MotionPreferenceProvider>
         </NextIntlClientProvider>
+        {/* Cookieless page-view counts (Vercel Web Analytics); a no-op outside Vercel. */}
+        <Analytics />
       </body>
     </html>
   );
