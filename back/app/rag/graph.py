@@ -22,13 +22,15 @@ tokens reach the browser as soon as the model produces them.
 import asyncio
 import logging
 import operator
+import re
 import time
+from collections.abc import Sequence
 from typing import Annotated, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
 from app.core.config import Settings
-from app.domain.models import AnswerKind, Language, Message, RetrievedChunk, Scope
+from app.domain.models import AnswerKind, Chunk, Language, Message, RetrievedChunk, Scope
 from app.domain.ports import EmbeddingProvider, LLMProvider, LLMUnavailableError, VectorStore
 
 from . import guardrails, prompts
@@ -42,7 +44,11 @@ class ChatState(TypedDict, total=False):
     question: str
     history: list[Message]
     locale: Language
+    #: Slug of the blog post open in the browser (optional).
+    post: str | None
     # derived
+    #: Heading of that post in the knowledge base ("Post on Laura's blog: …").
+    reading: str
     language: Language
     scope: Scope | None
     #: The classifier had no model left to call (every quota used up).
@@ -68,6 +74,23 @@ def parse_scope(raw: str) -> Scope | None:
     return None
 
 
+_POST_URL = re.compile(r"/(es|en)/blog/([a-z0-9-]+)")
+
+
+def blog_post_headings(chunks: Sequence[Chunk]) -> dict[tuple[str, str], str]:
+    """(language, slug) → the post's heading, from the generated blog knowledge.
+
+    The client only sends a slug: the title comes from our own files, so a
+    crafted request cannot inject text into the prompts through it."""
+    out: dict[tuple[str, str], str] = {}
+    for c in chunks:
+        if c.section != "blog" or not (m := _POST_URL.search(c.text)):
+            continue
+        heading = c.text.split("\n", 1)[0].split(" — ", 1)[-1]
+        out[(m.group(1), m.group(2))] = heading
+    return out
+
+
 def build_chat_graph(
     *,
     settings: Settings,
@@ -76,6 +99,16 @@ def build_chat_graph(
     store: VectorStore,
     lexical: BM25Index,
 ):
+    post_headings = blog_post_headings(lexical.chunks)
+
+    def reading_for(state: ChatState) -> str | None:
+        slug = state.get("post")
+        if not slug:
+            return None
+        locale = state.get("locale", "es")
+        other = "en" if locale == "es" else "es"
+        return post_headings.get((locale, slug)) or post_headings.get((other, slug))
+
     async def guard(state: ChatState) -> ChatState:
         language = guardrails.detect_language(state["question"], fallback=state.get("locale", "es"))
         if guardrails.looks_like_injection(state["question"]):
@@ -85,15 +118,22 @@ def build_chat_graph(
         if guardrails.is_plain_greeting(state["question"]):
             return {"language": language, "kind": AnswerKind.GREETING, "trace": ["guard:greeting"]}
         about = guardrails.is_about_laura(state["question"])
+        out: ChatState = {"language": language}
+        if reading := reading_for(state):
+            out["reading"] = reading
+            # "¿De qué va este artículo?" is about her post once we know which one.
+            about = about or guardrails.refers_to_open_post(state["question"])
         trace = "guard:ok:about_laura" if about else "guard:ok"
-        return {"language": language, "about_laura": about, "trace": [trace]}
+        return {**out, "about_laura": about, "trace": [trace]}
 
     async def classify(state: ChatState) -> ChatState:
         t0 = time.perf_counter()
         try:
             raw = await asyncio.wait_for(
                 classifier.complete(
-                    prompts.classifier_messages(state["question"], state.get("history", []))
+                    prompts.classifier_messages(
+                        state["question"], state.get("history", []), reading_for(state)
+                    )
                 ),
                 timeout=settings.llm_timeout_seconds,
             )
@@ -120,7 +160,12 @@ def build_chat_graph(
         # Short follow-ups ("¿Y antes de eso?") have nothing to search with on their
         # own: search together with the visitor's previous question.
         earlier = prompts.previous_questions(state.get("history", []))
-        if earlier and len(tokenize(question)) <= settings.followup_max_terms:
+        short = len(tokenize(question)) <= settings.followup_max_terms
+        reading = reading_for(state)
+        if reading and (short or guardrails.refers_to_open_post(question)):
+            # "¿De qué va este artículo?" → search with the open post's title.
+            question = f"{reading} {question}"
+        elif earlier and short:
             question = f"{earlier[-1]} {question}"
         k = settings.retrieval_top_k
         vector_down = ""
@@ -173,6 +218,8 @@ def build_chat_graph(
         best_lex = lex_hits[0][1] if lex_hits else 0.0
         elapsed = time.perf_counter() - t0
         followup = ":followup" if question != state["question"] else ""
+        if reading and question.startswith(reading):
+            followup = ":post"
         return {
             "retrieved": top,
             "best_vector": best,
@@ -212,6 +259,7 @@ def build_chat_graph(
             relevant,
             state["language"],
             settings.contact_email,
+            state.get("reading"),
         )
         return {
             "kind": AnswerKind.ANSWER,

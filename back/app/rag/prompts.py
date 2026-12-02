@@ -59,13 +59,17 @@ def previous_questions(history: Sequence[Message]) -> list[str]:
     return [m.content for m in history if m.role == "user"]
 
 
-def classifier_messages(question: str, history: Sequence[Message]) -> list[Message]:
+def classifier_messages(
+    question: str, history: Sequence[Message], reading: str | None = None
+) -> list[Message]:
     earlier = previous_questions(history)
     user = (
         question
         if not earlier
         else f'Previous user question (for context): "{earlier[-1]}"\nUser message: "{question}"'
     )
+    if reading:
+        user = f"The visitor is reading this page of the portfolio: {reading}\n{user}"
     return [Message("system", CLASSIFIER_SYSTEM), Message("user", user)]
 
 
@@ -79,6 +83,7 @@ def answer_messages(
     chunks: Sequence[RetrievedChunk],
     language: Language,
     email: str,
+    reading: str | None = None,
 ) -> list[Message]:
     system = ANSWER_SYSTEM.format(
         email=email, language=LANGUAGE_NAMES[language], context=format_context(chunks)
@@ -89,5 +94,10 @@ def answer_messages(
         question = (
             f"Earlier questions from this visitor (only to understand references like "
             f'"that" or "before"; they are not facts):\n{listed}\n\nQuestion: {question}'
+        )
+    if reading:
+        question = (
+            f"The visitor is reading this page: {reading}. "
+            f'"This post" or "este artículo" refers to it.\n\n{question}'
         )
     return [Message("system", system), Message("user", question)]

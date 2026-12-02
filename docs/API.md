@@ -16,7 +16,8 @@ El front lo usa al abrir el chat: si falla, muestra el estado "no disponible".
 {
   "message": "¿Qué experiencia tiene Laura?",
   "history": [{ "role": "user", "content": "Hola" }, { "role": "assistant", "content": "¡Hola! …" }],
-  "locale": "es"
+  "locale": "es",
+  "post": "busqueda-hibrida"
 }
 ```
 | Campo | Reglas |
@@ -24,6 +25,7 @@ El front lo usa al abrir el chat: si falla, muestra el estado "no disponible".
 | `message` | 1–2000 caracteres; el servidor lo recorta a `MAX_MESSAGE_CHARS` (500) |
 | `history` | máximo 20 turnos; se usan los últimos `MAX_HISTORY_TURNS` (6). Solo cuentan los turnos `user` (recortados a `MAX_MESSAGE_CHARS`): los del asistente se descartan porque el cliente podría falsificarlos |
 | `locale` | `es` \| `en`; se usa si no se puede detectar el idioma de la pregunta |
+| `post` | opcional; slug del artículo del blog abierto (`^[a-z0-9-]{1,100}$`). El servidor busca su título en la base de conocimiento y lo usa como contexto para «este artículo». El cliente nunca envía el título: así no puede inyectar texto en el prompt |
 
 **Response:** `text/event-stream`
 

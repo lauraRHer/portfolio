@@ -88,6 +88,21 @@ def looks_like_roleplay(text: str) -> bool:
     return bool(_ROLEPLAY.search(text))
 
 
+# "¿De qué va este artículo?", "Summarize this post": only meaningful when the
+# visitor has a post open (the front sends its slug).
+_THIS_POST = re.compile(
+    rf"\b(este|esta|this|el|the)\s+{_POST_WORD}\b"
+    r"|\bde\s+qu[eé]\s+(va|trata)\b|\bresum|\bsummar|\bwhat'?s\s+it\s+about\b"
+    r"|\bwhat\s+is\s+it\s+about\b",
+    re.IGNORECASE,
+)
+
+
+def refers_to_open_post(text: str) -> bool:
+    """The question points at the post being read ("this article", "what's it about")."""
+    return bool(_THIS_POST.search(text))
+
+
 def is_about_laura(text: str) -> bool:
     """Deterministic in-scope hint; `decide` still needs relevant chunks to answer."""
     if _ABOUT_LAURA_EXPLICIT.search(text) or ("?" in text and _ABOUT_LAURA_POSTS.search(text)):

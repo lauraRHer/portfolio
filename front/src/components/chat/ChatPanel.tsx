@@ -4,6 +4,7 @@ import { motion } from "motion/react";
 import { ArrowUp, RotateCcw, Square, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
+import { usePathname } from "@/i18n/navigation";
 import { checkHealth } from "@/lib/chat/api";
 import { useChat } from "@/lib/chat/useChat";
 import { useMediaQuery } from "@/lib/hooks/useMediaQuery";
@@ -18,7 +19,9 @@ export function ChatPanel({ onClose, initialInput }: { onClose: () => void; init
   const t = useTranslations("chat");
   const locale = useLocale();
   const isMobile = useMediaQuery("(max-width: 767px)");
-  const { messages, status, send, stop, retry, reset } = useChat(locale);
+  // On an article page the assistant gets its slug: "¿De qué va este artículo?"
+  const post = /^\/blog\/([a-z0-9-]+)$/.exec(usePathname())?.[1];
+  const { messages, status, send, stop, retry, reset } = useChat(locale, post);
   const [input, setInput] = useState(initialInput ?? "");
   const [online, setOnline] = useState<boolean | null>(null);
   const [placeholderIdx, setPlaceholderIdx] = useState(0);

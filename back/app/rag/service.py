@@ -53,7 +53,12 @@ class ChatService:
         ]
 
     async def stream(
-        self, question: str, history: Sequence[Message], locale: Language
+        self,
+        question: str,
+        history: Sequence[Message],
+        locale: Language,
+        *,
+        post: str | None = None,
     ) -> AsyncIterator[ChatEvent]:
         limit = self._settings.max_message_chars
         question = guardrails.sanitize(question, limit)
@@ -77,17 +82,23 @@ class ChatService:
                 yield event
             return
         try:
-            async for event in self._answer(question, history, locale):
+            async for event in self._answer(question, history, locale, post):
                 yield event
         finally:
             self._slots.release()
 
     async def _answer(
-        self, question: str, history: list[Message], locale: Language
+        self, question: str, history: list[Message], locale: Language, post: str | None
     ) -> AsyncIterator[ChatEvent]:
         try:
             state = await self._graph.ainvoke(
-                {"question": question, "history": list(history), "locale": locale, "trace": []}
+                {
+                    "question": question,
+                    "history": list(history),
+                    "locale": locale,
+                    "post": post,
+                    "trace": [],
+                }
             )
         except Exception:
             log.exception("Chat graph failed")

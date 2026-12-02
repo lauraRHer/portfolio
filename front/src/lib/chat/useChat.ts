@@ -31,7 +31,7 @@ const needsContactNudge = (messages: UiMessage[]) =>
  * fills token by token. Conversation lives in sessionStorage only
  * (nothing persisted beyond the session).
  */
-export function useChat(locale: string) {
+export function useChat(locale: string, post?: string) {
   const [messages, setMessages] = useState<UiMessage[]>([]);
   const [status, setStatus] = useState<ChatStatus>("idle");
   const abortRef = useRef<AbortController | null>(null);
@@ -81,7 +81,7 @@ export function useChat(locale: string) {
 
       try {
         await streamChat(
-          { message, history, locale },
+          { message, history, locale, ...(post ? { post } : {}) },
           {
             signal: controller.signal,
             onMeta: (meta) => patchLast((m) => ({ ...m, meta })),
@@ -102,7 +102,7 @@ export function useChat(locale: string) {
         setStatus("idle");
       }
     },
-    [status, locale],
+    [status, locale, post],
   );
 
   const send = useCallback((text: string) => run(messages, text), [run, messages]);

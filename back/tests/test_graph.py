@@ -5,11 +5,17 @@ import pytest
 from app.domain.models import AnswerKind, Message
 
 
-async def run(container, question, locale="es", history=()):
+async def run(container, question, locale="es", history=(), post=None):
     await _ensure_index(container)
     graph = container.chat._graph
     return await graph.ainvoke(
-        {"question": question, "history": list(history), "locale": locale, "trace": []}
+        {
+            "question": question,
+            "history": list(history),
+            "locale": locale,
+            "post": post,
+            "trace": [],
+        }
     )
 
 
@@ -122,3 +128,31 @@ def test_parse_scope_is_lenient(raw):
     from app.rag.graph import parse_scope
 
     assert parse_scope(raw) is not None
+
+
+@pytest.mark.parametrize(
+    ("question", "locale"),
+    [("¿De qué va este artículo?", "es"), ("What is this post about?", "en")],
+)
+async def test_question_about_the_open_post_uses_its_title(container, question, locale):
+    # Asked from an article page: "this post" alone had nothing to search with.
+    state = await run(container, question, locale=locale, post="busqueda-hibrida")
+    assert state["kind"] == AnswerKind.ANSWER
+    assert any(t.startswith("retrieve:") and ":post" in t for t in state["trace"])
+    assert any(r.chunk.section == "blog" for r in state["relevant"])
+    assert "BM25" in state["prompt"][-1].content
+
+
+async def test_unknown_post_slug_adds_no_context(container):
+    state = await run(container, "¿De qué va este artículo?", post="no-existe")
+    assert "reading" not in state
+    assert not any(":post" in t for t in state["trace"])
+
+
+def test_post_headings_come_from_the_blog_knowledge(container):
+    from app.rag.graph import blog_post_headings
+    from app.rag.knowledge_loader import load_chunks
+
+    headings = blog_post_headings(load_chunks(container.settings.knowledge_dir))
+    assert "BM25" in headings[("es", "busqueda-hibrida")]
+    assert ("en", "fallback-modelos-gratuitos") in headings

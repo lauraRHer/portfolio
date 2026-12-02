@@ -22,6 +22,8 @@ export type ChatRequest = {
   message: string;
   history: ChatTurn[];
   locale: string;
+  /** Slug of the blog post open in the browser, so "this post" means something. */
+  post?: string;
 };
 
 export class ChatApiError extends Error {

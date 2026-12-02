@@ -43,7 +43,7 @@ async def chat(
     history = [Message(t.role, t.content) for t in body.history][-c.settings.max_history_turns :]
 
     async def events() -> AsyncIterator[str]:
-        async for event in c.chat.stream(body.message, history, body.locale):
+        async for event in c.chat.stream(body.message, history, body.locale, post=body.post):
             if await request.is_disconnected():
                 break
             yield to_sse(event)
