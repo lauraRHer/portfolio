@@ -80,7 +80,9 @@ export function StarMap({ posts, variant, active, filter = "all", onSelect, onHo
           const dimmed = filter !== "all" && filter !== s.constellation;
           const labelRight = s.x < MAP_W * 0.68;
           const lines = wrapLabel(s.title);
-          const tx = labelRight ? s.x + s.r + 14 : s.x - s.r - 14;
+          // Clear the halo too: on long posts (big stars) it is wider than r + 14.
+          const gap = Math.max(s.r + 14, s.r * 2.8 + 6);
+          const tx = labelRight ? s.x + gap : s.x - gap;
           const anchor = labelRight ? "start" : "end";
           const date = `${formatPostDate(s.date, locale).toUpperCase()} · ${s.readingMinutes} MIN`;
 

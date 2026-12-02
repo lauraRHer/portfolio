@@ -3,7 +3,7 @@
 import { ArrowRight, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { type PostSummary } from "@/content/blog";
+import { accentHex, constellations, type PostSummary } from "@/content/blog";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { formatPostDate } from "./format";
@@ -63,23 +63,27 @@ export function StarCard({
     style = { left, top: Math.max(EDGE, top) };
   }
 
+  // Card in the colour of the post's constellation (border at ~40% alpha).
+  const color = accentHex[constellations[post.constellation].accent];
+  const border = `${color}66`;
+
   return (
     <div
       ref={ref}
       role="region"
       aria-label={post.title}
-      style={style}
+      style={{ ...style, borderColor: border }}
       className={cn(
-        "z-10 flex flex-col gap-2 rounded-2xl border border-cyan/40 bg-space-950/95 p-5 pr-12 elevation backdrop-blur",
+        "z-10 flex flex-col gap-2 rounded-2xl border bg-space-950/95 p-5 pr-12 elevation backdrop-blur",
         "max-md:relative max-md:mt-3 md:absolute md:w-[20rem]",
         !box && "md:invisible",
       )}
     >
       <span
         aria-hidden
-        style={{ left: arrow }}
+        style={{ left: arrow, borderColor: border }}
         className={cn(
-          "absolute hidden size-3 -translate-x-1/2 rotate-45 border-cyan/40 bg-space-950 md:block",
+          "absolute hidden size-3 -translate-x-1/2 rotate-45 bg-space-950 md:block",
           below ? "-top-[7px] border-l border-t" : "-bottom-[7px] border-b border-r",
         )}
       />
@@ -91,7 +95,7 @@ export function StarCard({
       >
         <X className="size-4" aria-hidden />
       </button>
-      <span className="label-mono text-cyan">
+      <span className="label-mono" style={{ color }}>
         {t(`constellations.${post.constellation}`)} · {formatPostDate(post.date, locale)} · {t("minutes", { n: post.readingMinutes })}
       </span>
       <span className="font-display text-lg font-bold leading-snug tracking-tight">{post.title}</span>
