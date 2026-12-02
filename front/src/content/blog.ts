@@ -9,13 +9,14 @@ export const constellations = {
   rag: { accent: "cyan", anchor: [0.26, 0.4] },
   front: { accent: "magenta", anchor: [0.72, 0.58] },
   architecture: { accent: "violet", anchor: [0.46, 0.78] },
+  ideas: { accent: "amber", anchor: [0.72, 0.2] },
 } as const;
 
 export type ConstellationId = keyof typeof constellations;
 export const constellationIds = Object.keys(constellations) as ConstellationId[];
 
 /** SVG can't read Tailwind utilities: same values as the @theme tokens. */
-export const accentHex = { cyan: "#22d3ee", magenta: "#e040fb", violet: "#a78bfa" } as const;
+export const accentHex = { cyan: "#22d3ee", magenta: "#e040fb", violet: "#a78bfa", amber: "#fbbf24" } as const;
 
 /** What the UI receives for each post. Deliberately has no assistant summary. */
 export type PostSummary = {

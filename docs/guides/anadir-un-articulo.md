@@ -13,7 +13,7 @@ front/content/blog/mi-articulo/     ← el nombre de la carpeta es el slug de la
 
 ```yaml
 date: 2026-12-03            # YYYY-MM-DD, ordena el blog y el mapa
-constellation: rag          # rag | front | architecture (src/content/blog.ts)
+constellation: rag          # rag | front | architecture | ideas (src/content/blog.ts)
 tags: [RAG, Python]
 project: portfolio-rag      # opcional: slug de src/content/projects.ts
 star: [0.3, 0.6]            # opcional: posición manual en el mapa (0–1)

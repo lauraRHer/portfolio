@@ -272,7 +272,8 @@
     "constellations": {
       "rag": "RAG y LLMs",
       "front": "3D y front",
-      "architecture": "Arquitectura"
+      "architecture": "Arquitectura",
+      "ideas": "Ideas y opinión"
     },
     "legend": {
       "star": "Cada estrella es un artículo",
